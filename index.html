@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#111813">
+  <title>FIELDLINE — Operation Ironwood</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"}}</script>
+</head>
+<body>
+  <main id="game" aria-label="Fieldline military sandbox">
+    <canvas id="world"></canvas>
+    <div class="vignette"></div><div class="grain"></div>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">F</span><div><b>FIELDLINE</b><small>TACTICAL SIMULATION / 01</small></div></div>
+      <div class="mission"><span class="live-dot"></span><div><small>OPERATION IRONWOOD</small><b>SECURE THE RIDGELINE</b></div><span class="mission-progress" id="mission-progress">0 / 100</span></div>
+      <div class="top-right"><div class="weather"><span id="weather-icon">☀</span><div><b id="weather-label">CLEAR</b><small id="clock">14:32</small></div></div><button class="icon-btn" id="settings-btn" title="Settings">⚙</button></div>
+    </header>
+    <section class="left-stack">
+      <div class="objective-card glass"><div class="card-kicker"><span class="tiny-diamond"></span> CURRENT OBJECTIVE <span class="distance" id="objective-distance">480 m</span></div><h2 id="objective-name">RADIO HILL</h2><p id="objective-desc">Move into the signal zone and hold the position.</p><div class="progress-track"><i id="capture-progress"></i></div><div class="card-foot"><span id="objective-state">ENEMY CONTROLLED</span><span id="capture-time">00:00</span></div></div>
+      <div class="squad-card glass"><div class="section-title"><span>YOUR FIRETEAM</span><span class="green-label">NATO · 2/3</span></div><div id="squad-list" class="squad-list"></div><div class="orders"><span>ORDER</span><button id="order-btn">FOLLOW <kbd>G</kbd></button></div></div>
+    </section>
+    <div class="compass" id="compass"><span>W</span><i></i><b>N</b><i></i><span>E</span></div>
+    <div class="center-info" id="center-info"></div>
+    <div class="crosshair" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+    <section class="right-stack">
+      <div class="intel-card glass"><div class="section-title"><span>FIELD INTEL</span><span class="signal"><i></i><i></i><i></i></span></div><div class="intel-row"><span>HOSTILES</span><b id="hostile-count">08</b></div><div class="intel-row"><span>SECTOR</span><b>GRID 04 · E</b></div><div class="intel-row"><span>WIND</span><b>NW 04 KTS</b></div></div>
+      <div class="map-card glass"><div class="section-title"><span>AO / NORTH ISLAND</span><span class="map-live">LIVE</span></div><canvas id="minimap" width="220" height="184"></canvas><div class="map-legend"><span><i class="legend-player"></i>YOU</span><span><i class="legend-enemy"></i>HOSTILE</span><span><i class="legend-objective"></i>OBJECTIVE</span></div></div>
+    </section>
+    <div class="bottom-left"><div class="stance-pill"><span class="stance-icon" id="stance-icon">▰</span><div><small>STANCE</small><b id="stance-label">STANDING</b></div></div><div class="location"><span>⌖</span><div><b>EVERON · NORTH RIDGE</b><small id="coords">041 · 087 · 112</small></div></div></div>
+    <div class="bottom-center"><div class="interaction-hint" id="interaction-hint"><kbd>E</kbd> <span>INTERACT</span></div><div class="controls-hint"><kbd>W A S D</kbd> MOVE <span>·</span> <kbd>SHIFT</kbd> SPRINT <span>·</span> <kbd>V</kbd> VIEW <span>·</span> <kbd>G</kbd> ORDERS</div></div>
+    <div class="weapon-panel glass"><div class="weapon-top"><span class="weapon-class">ASSAULT RIFLE</span><span class="fire-mode">● SEMI</span></div><div class="weapon-main"><div class="weapon-name">M4A1 <small>5.56 × 45 MM</small></div><div class="ammo"><b id="ammo">30</b><span>/</span><i id="reserve">120</i></div></div><div class="ammo-track"><i id="ammo-track"></i></div><div class="weapon-bottom"><span>▤ M855 BALL</span><span id="reload-state">READY</span></div></div>
+    <div class="touch-controls" id="touch-controls"><div class="stick-zone" id="stick-zone"><div class="stick-base"><div class="stick-knob" id="stick-knob"></div></div></div><div class="touch-actions"><button data-action="aim" class="touch-btn aim">⌖<small>AIM</small></button><button data-action="fire" class="touch-btn fire">◉<small>FIRE</small></button><button data-action="reload" class="touch-btn">↻<small>RELOAD</small></button><button data-action="sprint" class="touch-btn">»<small>RUN</small></button><button data-action="crouch" class="touch-btn">⌄<small>STANCE</small></button><button data-action="interact" class="touch-btn">E<small>USE</small></button></div></div>
+    <div class="toast" id="toast"></div>
+    <div class="settings-backdrop" id="settings-backdrop"><div class="settings-panel glass"><div class="settings-head"><div><small>FIELDLINE / CONFIGURATION</small><h2>FIELD SETTINGS</h2></div><button class="icon-btn" id="close-settings">✕</button></div><div class="setting-row"><div><b>Graphics preset</b><small>Adaptive rendering for your device</small></div><select id="quality"><option value="potato">Potato · 30 FPS target</option><option value="low" selected>Low · mobile balanced</option><option value="medium">Medium · balanced</option><option value="high">High · full detail</option></select></div><div class="setting-row"><div><b>Environment</b><small>Time and weather conditions</small></div><select id="environment"><option value="clear">Clear · afternoon</option><option value="overcast">Overcast · dusk</option><option value="rain">Rain · low visibility</option><option value="night">Night · moonlight</option></select></div><div class="setting-row"><div><b>Look sensitivity</b><small>Mouse / touch camera response</small></div><input id="sensitivity" type="range" min="30" max="150" value="80"></div><div class="settings-note">Performance mode scales resolution, view distance, foliage density and shadow quality together. Controls: WASD move · mouse aim · LMB fire · R reload · C crouch · Z prone · Q/E lean · V camera · E interact.</div></div></div>
+    <div class="start-overlay" id="start-overlay"><div class="start-card glass"><span class="eyebrow">FIELDLINE / EVERON, 1989</span><h1>THE ISLAND<br><em>IS YOURS.</em></h1><p>Find your fireteam. Take Radio Hill. Hold until reinforcements arrive.</p><button id="deploy-btn">DEPLOY TO EVERON <span>↗</span></button><small>WASD TO MOVE &nbsp;·&nbsp; MOUSE TO LOOK &nbsp;·&nbsp; CLICK TO ENGAGE</small></div></div>
+    <div class="toast" id="toast"></div>
+  </main>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
