@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#101a13" />
+  <title>NUTS & CHAOS — Squirrel Survival</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="game" aria-label="Nuts and Chaos 3D game"></canvas>
+    <div class="scanlines" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <section class="hud" id="hud" aria-label="Game HUD">
+      <div class="brand-lockup">
+        <div class="brand-mark">N<span>✦</span></div>
+        <div><div class="eyebrow">WILDWOOD SURVIVAL</div><h1>NUTS <i>&</i> CHAOS</h1></div>
+      </div>
+      <div class="day-chip"><span class="sun-icon">◉</span><span>DAY <b id="day-count">01</b></span><i></i><span id="zone-name">PINEHOLLOW</span></div>
+      <div class="top-actions">
+        <button class="icon-btn" id="sound-toggle" aria-label="Toggle sound">♫</button>
+        <button class="icon-btn" id="settings-toggle" aria-label="Open settings">⚙</button>
+        <div class="avatar-chip"><span class="avatar">🐿</span><span><b>SCOUT</b><small>FOREST ROOKIE</small></span><span class="level">01</span></div>
+      </div>
+
+      <aside class="vitals panel">
+        <div class="panel-kicker"><span>FIELD STATUS</span><span class="live-dot">● LIVE</span></div>
+        <div class="meter-row"><span class="meter-icon">⌁</span><div class="meter-main"><div class="meter-label"><b>TEETH</b><span id="teeth-label">FRESH</span></div><div class="meter-track"><i class="meter-fill teeth-fill" id="teeth-meter"></i><i class="meter-marker"></i></div></div></div>
+        <div class="meter-row"><span class="meter-icon hunger-icon">♥</span><div class="meter-main"><div class="meter-label"><b>HUNGER</b><span id="hunger-label">72%</span></div><div class="meter-track"><i class="meter-fill hunger-fill" id="hunger-meter"></i></div></div></div>
+        <div class="meter-row"><span class="meter-icon stamina-icon">ϟ</span><div class="meter-main"><div class="meter-label"><b>STAMINA</b><span id="stamina-label">100%</span></div><div class="meter-track"><i class="meter-fill stamina-fill" id="stamina-meter"></i></div></div></div>
+        <div class="vitals-foot"><span>CHEW STREAK <b id="streak">×0</b></span><span class="mini-nut">● <b id="nut-count">0</b></span></div>
+      </aside>
+
+      <div class="target-card panel" id="target-card"><span class="target-glyph">⌖</span><div><small>IN BITE RANGE</small><b id="target-name">Find something to chew</b><div class="target-durability"><i id="target-durability"></i></div></div><span class="target-key">F</span></div>
+
+      <div class="score-card panel"><span class="score-icon">✦</span><div><small>TODAY'S DESTRUCTION</small><b id="score">000</b></div><span class="score-unit">PTS</span></div>
+
+      <div class="objective panel"><div class="objective-badge">!</div><div><small>FIELD NOTE <span>01 / 03</span></small><b id="objective-text">Keep those incisors in check.</b><div class="objective-progress"><i id="objective-progress"></i></div></div><button id="objective-next" aria-label="Next field note">↗</button></div>
+
+      <div class="reticle" id="reticle"><i></i><b></b><i></i></div>
+      <div class="toast" id="toast"></div>
+
+      <div class="bottom-left"><span class="compass">N <b>◜</b></span><span class="coords">X <b id="coord-x">000</b> <em>·</em> Z <b id="coord-z">000</b></span></div>
+      <div class="bottom-center"><span class="hint-key">W A S D</span><span>MOVE</span><i></i><span class="hint-key">SPACE</span><span>HOP</span><i></i><span class="hint-key">SHIFT</span><span>SCURRY</span><i></i><span class="hint-key">DRAG</span><span>LOOK</span></div>
+      <div class="bottom-right"><span class="save-dot"></span> PROGRESS SAVED</div>
+
+      <div class="mobile-controls" id="mobile-controls">
+        <div class="joystick" id="joystick"><div class="joy-ring"></div><div class="joy-knob" id="joy-knob"></div><span>MOVE</span></div>
+        <button class="mobile-sprint" id="mobile-sprint">⚡<small>RUN</small></button>
+        <div class="mobile-actions"><button id="touch-jump"><span>↑</span><small>JUMP</small></button><button class="chew-action" id="touch-chew"><span>◒</span><small>CHEW</small></button><button id="touch-climb"><span>↟</span><small>CLIMB</small></button><button id="touch-interact"><span>◎</span><small>GRAB</small></button></div>
+      </div>
+    </section>
+
+    <section class="intro-screen" id="intro-screen">
+      <div class="intro-top"><div class="intro-logo">N<span>✦</span></div><span class="intro-tag">A VERY SMALL PROBLEM<br/>IN A VERY BIG FOREST</span><span class="intro-version">FIELD BUILD 01.24</span></div>
+      <div class="intro-copy"><div class="eyebrow"><span class="spark">✦</span> THE WOODS ARE YOURS <span class="spark">✦</span></div><h2>BIG FOREST.<br/><em>BIGGER</em> TEETH.</h2><p>Chew your way through the wild. Keep your incisors trim, your belly full, and the neighborhood guessing.</p><div class="intro-stats"><span><b>01</b><small>CURIOUS SQUIRREL</small></span><i></i><span><b>∞</b><small>THINGS TO CHEW</small></span><i></i><span><b>0</b><small>HUMAN SUPERVISION</small></span></div><button class="play-button" id="play-button"><span>ENTER THE WILD</span><b>→</b></button><div class="intro-foot"><span>↳ DESKTOP: WASD + MOUSE</span><span>↳ TOUCH: JOYSTICK + BUTTONS</span></div></div>
+      <div class="intro-stamp"><span>UNOFFICIAL<br/>FOREST<br/>BUSINESS</span><b>✳</b></div>
+      <div class="intro-bottom"><span>© WILDWOOD FIELD NOTES</span><span>NO ACORNS WERE WASTED (PROBABLY)</span></div>
+    </section>
+
+    <section class="modal" id="settings-modal" aria-hidden="true">
+      <div class="modal-card panel"><button class="close-modal" data-close>×</button><div class="eyebrow">MAKE YOURSELF AT HOME</div><h2>FIELD SETTINGS</h2><label>CAMERA SENSITIVITY <span id="sensitivity-value">1.0×</span><input id="sensitivity" type="range" min="0.4" max="2" step="0.1" value="1"></label><label>RENDER QUALITY <select id="quality"><option value="1">CRISP — 100%</option><option value="0.8" selected>COZY — 80%</option><option value="0.6">POTATO — 60%</option></select></label><div class="modal-note">Your progress is tucked safely away on this device.</div><button class="play-button modal-done" data-close><span>BACK TO THE WOODS</span><b>→</b></button></div>
+    </section>
+    <div class="orientation-note">↻ ROTATE YOUR DEVICE FOR THE FULL FOREST</div>
+  </main>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
