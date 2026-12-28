@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111611">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23d9ff62' d='M32 4 60 58H4z'/%3E%3C/svg%3E">
+<title>NO MAN'S LAND — Trench Warfare</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap');
+:root{--lime:#d9ff62;--paper:#ede8d7;--muted:#a8a99c;--red:#f05f4e;--panel:rgba(16,21,18,.84)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111611;color:var(--paper);font-family:'Barlow Condensed',sans-serif}canvas#game{display:block;width:100%;height:100%;touch-action:none}button{font:inherit;color:inherit}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;text-transform:uppercase;letter-spacing:.08em}
+.topbar{position:absolute;top:22px;left:26px;right:26px;display:flex;justify-content:space-between;align-items:flex-start}
+.brand{font-size:12px;font-weight:700;letter-spacing:.2em;color:#dce3cf}.brand b{color:var(--lime);font-weight:900}.mission{margin-top:7px;font-size:10px;color:#a7b09f;letter-spacing:.18em}
+.sector{font-family:'DM Mono',monospace;font-size:11px;color:var(--lime);text-align:right}.sector small{display:block;margin-top:6px;color:#c4c9ba;font-size:9px;letter-spacing:.14em}
+.objective{position:absolute;top:25px;left:50%;transform:translateX(-50%);width:min(280px,32vw);text-align:center}.objline{height:3px;background:rgba(230,235,212,.24);margin-top:8px;position:relative}.objfill{height:100%;width:0;background:var(--lime);transition:width .3s}.objdot{position:absolute;top:-4px;left:50%;width:10px;height:10px;background:var(--lime);border:2px solid #293128;border-radius:50%;box-shadow:0 0 15px #d9ff6280}.objlabel{font-size:10px;letter-spacing:.2em;font-weight:700}.objstate{margin-top:6px;color:#c6c8ba;font:9px 'DM Mono',monospace;letter-spacing:.12em}
+.leftstack{position:absolute;left:26px;bottom:25px;display:flex;flex-direction:column;gap:15px}.statline{display:flex;align-items:center;gap:10px}.statname{font-size:10px;color:#a8b09f;letter-spacing:.16em;width:48px}.bar{width:112px;height:5px;background:#414840}.bar i{display:block;height:100%;background:var(--lime);transition:width .2s}.healthbar i{background:#a8dd78}.armorbar i{background:#8aa9b3}.status{font:9px 'DM Mono',monospace;color:#c5cbbb}
+.rightstack{position:absolute;right:26px;bottom:24px;text-align:right}.weapon{font-size:19px;font-weight:800;letter-spacing:.12em}.ammo{font:11px 'DM Mono',monospace;color:#c8cebd;margin-top:4px}.ammo strong{font-size:23px;color:var(--paper);font-weight:500}.subweapon{font-size:9px;color:#99a18f;letter-spacing:.17em;margin-top:7px}
+.crosshair{position:absolute;left:50%;top:50%;width:23px;height:23px;transform:translate(-50%,-50%);opacity:.9}.crosshair:before,.crosshair:after{content:'';position:absolute;background:#f0f1df;box-shadow:0 0 4px #000}.crosshair:before{width:1px;height:6px;left:11px;top:0;box-shadow:0 17px 0 #f0f1df,0 0 4px #000}.crosshair:after{height:1px;width:6px;left:0;top:11px;box-shadow:17px 0 0 #f0f1df,0 0 4px #000}.hitmarker{position:absolute;left:50%;top:50%;font-size:24px;color:var(--lime);transform:translate(-50%,-50%) rotate(45deg);opacity:0;transition:opacity .1s}.hitmarker.on{opacity:1}
+#toast{position:absolute;left:50%;top:65%;transform:translate(-50%,-50%);padding:9px 15px;background:#101511d9;border-left:2px solid var(--lime);font:10px 'DM Mono',monospace;letter-spacing:.12em;opacity:0;transition:opacity .25s;white-space:nowrap}.controls{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font:9px 'DM Mono',monospace;color:#bcc3b2;letter-spacing:.07em;white-space:nowrap}.key{display:inline-block;padding:4px 6px;border:1px solid #a4ac9a66;color:#eff3df;margin:0 3px}
+#overlay{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,rgba(8,12,10,.88),rgba(8,12,10,.48) 55%,rgba(8,12,10,.13)),linear-gradient(0deg,rgba(8,12,10,.56),transparent 50%);}
+.titlecard{width:min(560px,88vw);margin-left:min(8vw,120px);margin-right:auto}.eyebrow{font:10px 'DM Mono',monospace;color:var(--lime);letter-spacing:.3em;margin-bottom:18px}.title{font-size:clamp(54px,8.5vw,100px);line-height:.77;font-weight:900;letter-spacing:-.025em;margin:0;text-transform:uppercase}.title span{color:var(--lime)}.subtitle{margin-top:23px;max-width:390px;font-size:17px;line-height:1.25;color:#c5c9bd;font-weight:500}.brief{margin-top:30px;border-top:1px solid #c1c9b544;padding-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:390px}.brief strong{display:block;font-size:10px;letter-spacing:.17em;color:#e7ebdb}.brief span{display:block;margin-top:5px;font-size:12px;color:#9fa797;line-height:1.3}.deploy{margin-top:29px;border:0;background:var(--lime);color:#151b13;padding:14px 24px;font-size:14px;font-weight:900;letter-spacing:.16em;cursor:pointer;clip-path:polygon(0 0,100% 0,100% 78%,93% 100%,0 100%);transition:transform .15s,background .15s}.deploy:hover{transform:translateY(-2px);background:#e7ff9a}.deploy em{font-style:normal;font-size:18px;margin-left:18px}.footnote{margin-top:15px;font:9px 'DM Mono',monospace;color:#9ba395;letter-spacing:.12em}.corner{position:fixed;right:28px;top:26px;font:10px 'DM Mono',monospace;letter-spacing:.18em;color:#c5cdb9;z-index:2}.corner b{color:var(--lime)}
+#endcard{display:none;position:fixed;inset:0;z-index:7;background:rgba(8,12,10,.8);align-items:center;justify-content:center;text-align:center}.endinner{max-width:500px;padding:32px}.endinner h2{font-size:clamp(48px,9vw,84px);line-height:.85;margin:0;color:var(--lime);font-weight:900}.endinner p{color:#d1d5c8;font-size:16px;line-height:1.5}.endinner button{pointer-events:auto;cursor:pointer;background:transparent;border:1px solid var(--lime);padding:12px 20px;color:var(--lime);letter-spacing:.16em;font-weight:800}
+#mobile{display:none;position:fixed;inset:0;pointer-events:none;z-index:4}.touchpad{position:absolute;bottom:26px;left:20px;width:120px;height:120px;border:1px solid #eff3df55;border-radius:50%;pointer-events:auto;touch-action:none;background:#1118}.stick{position:absolute;left:50%;top:50%;width:42px;height:42px;transform:translate(-50%,-50%);border-radius:50%;background:#d9ff6277;border:1px solid var(--lime)}.firetouch{pointer-events:auto;position:absolute;right:24px;bottom:34px;border:1px solid var(--lime);background:#172015bd;color:var(--lime);width:72px;height:72px;border-radius:50%;font-weight:900;letter-spacing:.1em}.abilitytouch{pointer-events:auto;position:absolute;right:31px;bottom:122px;border:1px solid #d9ff6288;background:#172015bd;color:var(--lime);padding:9px;font-weight:700}.abilitytouch.cooldown{border-color:#8b9284;color:#8b9284}
+@media(max-width:700px){.topbar{top:12px;left:14px;right:14px}.objective{top:60px;width:42vw}.leftstack{left:14px;bottom:18px;gap:8px}.bar{width:70px}.rightstack{right:14px;bottom:18px}.weapon{font-size:15px}.ammo strong{font-size:18px}.controls{display:none}.titlecard{margin:0;width:88vw}.corner{right:14px;top:12px}.brief{gap:10px}.subtitle{font-size:15px}.footnote{font-size:8px}.objlabel{font-size:9px}.sector{font-size:9px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="overlay"><div class="corner"><b>FIELD</b> MANUAL &nbsp; / &nbsp; 01</div><div class="titlecard"><div class="eyebrow">WESTERN FRONT · 1918</div><h1 class="title">NO<br>MAN'S<br><span>LAND.</span></h1><div class="subtitle">The line is broken. Take the enemy trench, hold the ground, and bring your people home.</div><div class="brief"><div><strong>YOUR ORDERS</strong><span>Push through no man's land and capture the forward trench.</span></div><div><strong>SUPPORT AVAILABLE</strong><span>Call artillery, scout by drone, or request an armor strike.</span></div></div><button id="deploy" class="deploy">DEPLOY TO THE LINE <em>↗</em></button><div class="footnote">W A S D MOVE &nbsp;·&nbsp; MOUSE AIM &nbsp;·&nbsp; LMB FIRE</div></div></div>
+<div id="hud"><div class="topbar"><div><div class="brand"><b>▲</b> NO MAN'S LAND <span style="color:#788174">/ FIELD OPS</span></div><div class="mission">OPERATION IRON HARVEST &nbsp;—&nbsp; TAKE THE RIDGE</div></div><div class="sector">SECTOR 07 <small>FRIENDLY LINES // WEST</small></div></div><div class="objective"><div class="objlabel">▲ &nbsp; OBJECTIVE: FORWARD TRENCH</div><div class="objline"><div class="objfill" id="objfill"></div><div class="objdot"></div></div><div class="objstate" id="objstate">ADVANCE TO THE MARKED POSITION</div></div><div class="crosshair"></div><div class="hitmarker" id="hitmarker">×</div><div id="toast"></div><div class="leftstack"><div class="statline"><span class="statname">HEALTH</span><div class="bar healthbar"><i id="healthfill" style="width:100%"></i></div><span class="status" id="healthnum">100</span></div><div class="statline"><span class="statname">ARMOR</span><div class="bar armorbar"><i id="armorfill" style="width:70%"></i></div><span class="status">70</span></div><div class="status" id="enemycount">HOSTILES: 00</div></div><div class="rightstack"><div class="weapon">M1911 / RIFLE</div><div class="ammo"><strong id="ammo">30</strong> &nbsp;/&nbsp; <span id="reserve">180</span></div><div class="subweapon">R RELOAD &nbsp;·&nbsp; Q ARTILLERY &nbsp;·&nbsp; E SCAN &nbsp;·&nbsp; F ARMOR</div></div><div class="controls"><span class="key">W A S D</span> MOVE &nbsp; <span class="key">SHIFT</span> SPRINT &nbsp; <span class="key">SPACE</span> VAULT &nbsp; <span class="key">Q</span> ARTY &nbsp; <span class="key">E</span> DRONE SCAN &nbsp; <span class="key">F</span> TANK STRIKE</div></div>
+<div id="mobile"><div class="touchpad" id="touchpad"><div class="stick" id="stick"></div></div><button class="firetouch" id="firetouch">FIRE</button><button class="abilitytouch" id="artyTouch">ARTY</button></div>
+<div id="endcard"><div class="endinner"><div class="eyebrow">OPERATION IRON HARVEST · COMPLETE</div><h2>THE LINE<br>IS OURS.</h2><p id="endstats">The forward trench is secure. Your people can move up.</p><button id="restart">DEPLOY AGAIN</button></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x899488);scene.fog=new THREE.FogExp2(0x899488,.009);
+const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.08,420);camera.position.set(0,1.72,8);scene.add(camera);
+const hemi=new THREE.HemisphereLight(0xc6d3c2,0x454338,2.1);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffd3a0,3.15);sun.position.set(-38,60,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;sun.shadow.bias=-.0002;scene.add(sun);
+const mat=(color,rough=.9,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const earth=mat(0x514b3b),earth2=mat(0x625a45),mud=mat(0x302e27),sandbag=mat(0x95896c),sanddark=mat(0x766c56),wood=mat(0x544434),metal=mat(0x343a37,.55,.5),darkMetal=mat(0x202623,.48,.65),uniform=mat(0x424b3e),uniform2=mat(0x555c48),skin=mat(0xb18c6a),enemyMat=mat(0x5a4940),enemyHat=mat(0x413a34),redMat=new THREE.MeshBasicMaterial({color:0xff513e});
+const boxGeo=new THREE.BoxGeometry(1,1,1),sphereGeo=new THREE.SphereGeometry(1,10,8),cylGeo=new THREE.CylinderGeometry(1,1,1,10);
+function mesh(g,m,x,y,z,sx=1,sy=1,sz=1,group=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;group.add(o);return o}
+function box(x,y,z,sx,sy,sz,m=earth,group=scene){return mesh(boxGeo,m,x,y,z,sx,sy,sz,group)}
+function cylinder(x,y,z,r,h,m=earth,group=scene,segments=10){return mesh(new THREE.CylinderGeometry(r*.84,r,h,segments),m,x,y,z,1,1,1,group)}
+function addGround(){
+ const ground=mesh(new THREE.PlaneGeometry(360,360,1,1),mat(0x635f4c),0,-1.8,-105,1,1,1);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;
+ // rough low mounds and shell craters
+ for(let i=0;i<100;i++){const x=(Math.random()-.5)*115,z=-Math.random()*190-5,r=1+Math.random()*4;const o=mesh(new THREE.SphereGeometry(1,8,6),Math.random()<.5?earth:earth2,x,-1.15,z,r,.2+Math.random()*.3,r*.7);o.rotation.y=Math.random()*3;}
+ for(let i=0;i<46;i++){let x=(Math.random()-.5)*110,z=-Math.random()*180-8,r=.65+Math.random()*1.3;const crater=mesh(new THREE.TorusGeometry(r,.12,5,10),mud,x,-1.45,z,1,.5,1);crater.rotation.x=Math.PI/2;}
+ // ruined tree silhouettes
+ for(let i=0;i<31;i++){const x=(Math.random()-.5)*125,z=-18-Math.random()*150;if(Math.abs(x)<12&&z>-76)continue;const h=5+Math.random()*10;let trunk=cylinder(x,-1+h*.46,z,.28,h,wood,scene,6);trunk.rotation.z=(Math.random()-.5)*.3;for(let b=0;b<3;b++){let branch=cylinder(x+(Math.random()-.5)*2,-1+h*(.53+b*.12),z,.12,h*.45,wood,scene,5);branch.rotation.z=(Math.random()-.5)*1.3;}}
+ // broken wire and stakes
+ for(let side of [-1,1])for(let i=0;i<24;i++){const x=side*(13+i*1.7),z=-22-Math.random()*112;const stake=box(x,-.1,z,.13,1.8,.13,wood);stake.rotation.z=(Math.random()-.5)*.25;}
+}
+function sandbagRow(x,z,count,dir=1,offset=0){for(let i=0;i<count;i++){const b=mesh(sphereGeo,sandbag,x+i*1.08*dir,-.55+(i%2)*.12,z+offset, .72,.32,.43);b.rotation.y=(Math.random()-.5)*.15;}}
+function trench(x,z,length,orientation='z'){
+ // excavated line, parapet walls
+ if(orientation==='z'){
+ box(x-2,-.8,z,length,.45,4.6,earth);box(x+2,-.8,z,length,.45,4.6,earth);
+ sandbagRow(x-length/2,z-2.3,Math.ceil(length/1.1));sandbagRow(x-length/2,z+2.3,Math.ceil(length/1.1));
+ for(let i=0;i<length/7;i++){const zz=z-length/2+i*7;box(x,-.7,zz,.18,.8,.16,wood);}
+ } else {box(x,-.8,z,4.6,.45,length,earth);box(x,-.8,z+length,4.6,.45,.5,earth);sandbagRow(x-2.3,z,Math.ceil(length/1.1),0,0);}
+}
+function buildBattlefield(){
+ addGround();
+ // friendly start trench and enemy capture trench
+ trench(0,7,29);trench(0,-96,34);
+ // forward dugouts, timber revetments, command bunker
+ for(const [x,z] of [[-10,-86],[10,-109],[-20,-44],[21,-68]]){
+ box(x,-.15,z,7,2.5,5,wood);box(x,.9,z,7,.35,5,earth2);box(x,1.25,z-2.54,7,.7,.18,wood);box(x,1.25,z+2.54,7,.7,.18,wood);
+ box(x,.15,z-2.35,2.2,1.5,.25,darkMetal);box(x,.15,z+2.35,2.2,1.5,.25,darkMetal);
+ }
+ // no man's land zigzag trench paths
+ trench(-23,-35,34);trench(22,-60,32);
+ // shell crater mounds at trench edge
+ for(let i=0;i<15;i++){const x=(Math.random()-.5)*65,z=-15-Math.random()*75;mesh(sphereGeo,earth,x,-.6,z,1.5+Math.random()*2,.3,1.2+Math.random()*1.5);}
+ // flags at objective
+ const pole=cylinder(0,2.9,-96,.07,7,metal);const flag=box(.9,5.2,-96,1.8,.95,.06,uniform2);flag.rotation.y=-.12;
+ // battlefield wreckage
+ for(let i=0;i<12;i++){let x=(Math.random()-.5)*72,z=-26-Math.random()*100;const beam=box(x,-.4,z,3+Math.random()*4,.16,.18,wood);beam.rotation.y=Math.random()*2;beam.rotation.z=(Math.random()-.5)*.5;}
+ // distant ridge silhouettes
+ for(let i=0;i<19;i++){const x=-110+i*12,z=-162-Math.random()*14;mesh(new THREE.ConeGeometry(13+Math.random()*10,20+Math.random()*22,5),mat(0x606958),x,-.8,z,1,1,1);}
+}
+buildBattlefield();
+// dramatic low cloud/smoke columns
+const smokeMat=new THREE.MeshStandardMaterial({color:0x666a60,transparent:true,opacity:.28,roughness:1,depthWrite:false});
+const smokes=[];for(let i=0;i<13;i++){const g=new THREE.Group();g.position.set((Math.random()-.5)*100,0,-20-Math.random()*125);scene.add(g);for(let j=0;j<8;j++){const p=mesh(sphereGeo,smokeMat,(Math.random()-.5)*2,2+j*1.5,(Math.random()-.5)*2,1.4+j*.18,1.4+j*.2,1.4+j*.18,g);p.userData.phase=Math.random()*6;}smokes.push(g)}
+
+const enemies=[],friends=[],bullets=[],effects=[];let gameStarted=false,gameOver=false,health=100,ammo=30,reserve=180,kills=0,objective=0,artyReady=true,scanReady=true,tankReady=true,scanned=0,lastShot=0,reloadUntil=0,damageFlash=0;
+function makeSoldier(x,z,enemy=true){
+ const g=new THREE.Group();g.position.set(x,-1.35,z);scene.add(g);const cloth=enemy?enemyMat:uniform,helmet=enemy?enemyHat:uniform2;
+ const torso=mesh(boxGeo,cloth,0,.95,0,.58,.82,.34,g);const head=mesh(sphereGeo,skin,0,1.58,0,.24,.28,.24,g);mesh(sphereGeo,helmet,0,1.77,-.02,.32,.18,.31,g);
+ const legs=[];for(let side of [-1,1]){const leg=mesh(boxGeo,cloth,side*.16,.37,0,.22,.68,.26,g);legs.push(leg);const arm=mesh(boxGeo,cloth,side*.39,1.05,-.04,.18,.57,.2,g);arm.rotation.z=side*.14;}
+ const rifle=box(.36,1.02,-.45,.12,.12,.9,darkMetal,g);rifle.rotation.x=-.08;mesh(boxGeo,darkMetal,.34,1.05,-.32,.1,.19,.35,g);
+ const healthBar=mesh(boxGeo,redMat,0,2.15,0,.62,.055,.04,g);healthBar.visible=false;
+ const o={group:g,legs,rifle,hp:enemy?100:100,enemy,healthBar,fire:Math.random()*2,walk:Math.random()*6,alive:true,baseX:x,baseZ:z};(enemy?enemies:friends).push(o);return o;
+}
+// staggered hostile positions, some perched in cover
+for(let i=0;i<17;i++){const x=(Math.random()-.5)*46,z=-37-Math.random()*77;makeSoldier(x,z,true)}
+for(let i=0;i<4;i++)makeSoldier((Math.random()-.5)*8,5-Math.random()*5,false);
+function makeTank(x,z,friendly=true){
+ const g=new THREE.Group();g.position.set(x,-1.4,z);scene.add(g);const paint=mat(friendly?0x4b5845:0x554b40,.7,.35),track=mat(0x252927,.8,.55);
+ box(0,.65,0,4.6,1.1,6.2,paint,g);box(0,.15,0,5.2,.7,6.5,track,g);box(0,1.35,-.3,2.7,1,2.8,paint,g);const turret=mesh(cylGeo,paint,0,1.95,-.3,1.3,.65,1.3,g);const barrel=box(0,2,-2.3,.28,.28,3.7,darkMetal,g);box(0,2.13,-4.2,.47,.42,.28,metal,g);
+ for(let side of [-1,1])for(let i=0;i<4;i++)mesh(cylGeo,metal,side*2.45,.15,-2.1+i*1.4,.64,.65,.64,g);
+ return {g,barrel,friendly};
+}
+const tank=makeTank(-8,23,true);const enemyTank=makeTank(17,-73,false);enemyTank.g.rotation.y=Math.PI;
+function makeJet(){const g=new THREE.Group();scene.add(g);const fus=box(0,0,0,.48,.38,5,darkMetal,g);const wings=box(0,-.02,-.1,7,.12,1.7,metal,g);const tail=box(0,.3,2,2,.1,1,metal,g);const nose=mesh(new THREE.ConeGeometry(.25,1.4,8),metal,0,0,-3,1,1,1,g);nose.rotation.x=-Math.PI/2;return g;}
+const jets=[makeJet(),makeJet()];jets[0].position.set(-85,32,-80);jets[0].rotation.y=Math.PI/2;jets[1].position.set(95,41,-120);jets[1].rotation.y=-Math.PI/2;
+// first-person rifle, hands and muzzle flash
+const weapon=new THREE.Group();camera.add(weapon);weapon.position.set(.48,-.42,-.72);const wbody=mesh(boxGeo,darkMetal,0,0,0,.18,.2,.78,weapon);const wtop=mesh(boxGeo,metal,0,.11,-.08,.09,.05,.42,weapon);const wstock=mesh(boxGeo,wood,0,-.02,.38,.14,.16,.3,weapon);const wbarrel=mesh(cylGeo,darkMetal,0,.015,-.55,.065,.58,.065,weapon);wbarrel.rotation.x=Math.PI/2;const sight=mesh(boxGeo,metal,0,.16,-.32,.04,.1,.04,weapon);const grip=mesh(boxGeo,wood,0,-.18,.1,.12,.26,.17,weapon);weapon.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});camera.add(weapon);
+const muzzle=new THREE.PointLight(0xffb36b,0,5);camera.add(muzzle);
+// ambient direction marker at the capture objective
+const marker=new THREE.Group();scene.add(marker);marker.position.set(0,5,-96);const markerSprite=new THREE.Mesh(new THREE.ConeGeometry(.45,1,4),new THREE.MeshBasicMaterial({color:0xd9ff62}));marker.add(markerSprite);markerSprite.rotation.x=Math.PI;
+const ring=mesh(new THREE.TorusGeometry(2.7,.09,6,32),new THREE.MeshBasicMaterial({color:0xd9ff62,transparent:true,opacity:.8}),0,-1.38,-96);ring.rotation.x=Math.PI/2;
+const raycaster=new THREE.Raycaster();const clock=new THREE.Clock();const keys={};let yaw=0,pitch=0,moveX=0,moveY=0,touchLook=null,shotHeld=false,walkT=0,shake=0;
+const hud=document.querySelector('#hud'),overlay=document.querySelector('#overlay'),toast=document.querySelector('#toast');
+function notify(msg){toast.textContent=msg;toast.style.opacity=1;clearTimeout(notify.timer);notify.timer=setTimeout(()=>toast.style.opacity=0,1800)}
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()};addEventListener('resize',resize);
+function setAngles(){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;}
+function pointerMove(e){if(document.pointerLockElement===canvas){yaw-=e.movementX*.0022;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.0022));setAngles()}}
+document.addEventListener('mousemove',pointerMove);
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(!gameStarted||gameOver)return;if(e.code==='KeyR')reload();if(e.code==='KeyQ')callArtillery();if(e.code==='KeyE')droneScan();if(e.code==='KeyF')tankStrike();});document.addEventListener('keyup',e=>keys[e.code]=false);
+canvas.addEventListener('mousedown',e=>{if(!gameStarted||gameOver)return;if(e.button===0){shotHeld=true;shoot()}if(e.button===2)keys.ShiftLeft=true});addEventListener('mouseup',e=>{if(e.button===0)shotHeld=false;if(e.button===2)keys.ShiftLeft=false});canvas.addEventListener('contextmenu',e=>e.preventDefault());
+function beginGame(){gameStarted=true;overlay.style.display='none';hud.style.display='block';if(innerWidth<750)document.querySelector('#mobile').style.display='block';canvas.requestPointerLock?.();notify('ORDERS RECEIVED. PUSH TO THE FORWARD TRENCH.');clock.start()}
+document.querySelector('#deploy').addEventListener('click',beginGame);document.querySelector('#restart').addEventListener('click',()=>location.reload());
+function tracer(from,to,color=0xffdc87,life=.11){const geo=new THREE.BufferGeometry().setFromPoints([from,to]);const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color,transparent:true,opacity:.8}));scene.add(line);effects.push({obj:line,life,max:life})}
+function puff(pos,color=0xffaa57,size=1){const g=new THREE.Group();g.position.copy(pos);scene.add(g);for(let i=0;i<7;i++){const p=mesh(sphereGeo,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.88}), (Math.random()-.5)*size,(Math.random()-.5)*size,(Math.random()-.5)*size,.15+Math.random()*.3,.15+Math.random()*.3,.15+Math.random()*.3,g);p.userData.v=new THREE.Vector3((Math.random()-.5)*2,.6+Math.random()*2,(Math.random()-.5)*2)}effects.push({obj:g,life:.65,max:.65,particles:true})}
+function findEnemyFromObject(obj){for(const e of enemies){let p=obj;while(p){if(p===e.group)return e;p=p.parent}}return null}
+function shoot(){const now=performance.now();if(now-lastShot<145||reloadUntil>now)return;if(ammo<=0){notify('MAGAZINE EMPTY — PRESS R');lastShot=now;return}lastShot=now;ammo--;document.querySelector('#ammo').textContent=ammo;weapon.position.z=-.61;weapon.rotation.x=-.06;muzzle.intensity=5;setTimeout(()=>{muzzle.intensity=0},45);
+ const origin=new THREE.Vector3();camera.getWorldPosition(origin);const dir=new THREE.Vector3();camera.getWorldDirection(dir);const end=origin.clone().addScaledVector(dir,95);raycaster.set(origin,dir);raycaster.far=95;
+ const targets=enemies.filter(e=>e.alive).flatMap(e=>e.group.children);const hit=raycaster.intersectObjects(targets,false)[0];if(hit){const foe=findEnemyFromObject(hit.object);if(foe){foe.hp-=42;foe.healthBar.visible=true;foe.healthBar.scale.x=Math.max(.06,foe.hp/100);foe.healthBar.position.y=2.15;document.querySelector('#hitmarker').classList.add('on');setTimeout(()=>document.querySelector('#hitmarker').classList.remove('on'),110);puff(hit.point,0xcda87a,.35);if(foe.hp<=0){foe.alive=false;foe.group.rotation.x=-Math.PI/2;foe.group.position.y=-1.15;kills++;notify('HOSTILE DOWN');}}else tracer(origin,hit.point)}else tracer(origin,end);
+ weapon.position.z=-.72;weapon.rotation.x=0;
+}
+function reload(){if(ammo===30||reserve<=0||reloadUntil>performance.now())return;reloadUntil=performance.now()+1250;notify('RELOADING');setTimeout(()=>{const n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;document.querySelector('#ammo').textContent=ammo;document.querySelector('#reserve').textContent=reserve;reloadUntil=0},1250)}
+function callArtillery(){if(!artyReady){notify('ARTILLERY BATTERY RELOADING');return}artyReady=false;const artyTouch=document.querySelector('#artyTouch');artyTouch.classList.add('cooldown');artyTouch.textContent='ARTY 25S';notify('ARTILLERY INBOUND — TAKE COVER');const target=new THREE.Vector3(0,-75,-83);for(let i=0;i<6;i++)setTimeout(()=>{const p=target.clone().add(new THREE.Vector3((Math.random()-.5)*23,0,(Math.random()-.5)*20));p.y=-1.2;puff(p,0xff8a43,3);for(const e of enemies){if(e.alive&&Math.hypot(e.group.position.x-p.x,e.group.position.z-p.z)<8){e.hp=0;e.alive=false;e.group.rotation.x=-Math.PI/2;kills++}}},500+i*390);let artySeconds=25;artyTouch.textContent='ARTY '+artySeconds+'S';const artyTimer=setInterval(()=>{artySeconds--;artyTouch.textContent=artySeconds>0?'ARTY '+artySeconds+'S':'ARTY';},1000);setTimeout(()=>{artyReady=true;artyTouch.classList.remove('cooldown');clearInterval(artyTimer);artyTouch.textContent='ARTY'},25000)}
+function droneScan(){if(!scanReady){notify('SCOUT DRONE RECHARGING');return}scanReady=false;scanned=performance.now()+7000;for(const e of enemies)if(e.alive){e.healthBar.visible=true;setTimeout(()=>{if(e.alive)e.healthBar.visible=false},7000)}notify('DRONE FEED LIVE — HOSTILES MARKED');setTimeout(()=>scanReady=true,18000)}
+function tankStrike(){if(!tankReady){notify('ARMOR SUPPORT REPOSITIONING');return}tankReady=false;notify('TANKS ADVANCING — CLEAR THE SECTOR');tank.g.position.z-=4;const active=enemies.filter(e=>e.alive).sort((a,b)=>Math.abs(a.group.position.z+85)-Math.abs(b.group.position.z+85)).slice(0,5);active.forEach((e,i)=>setTimeout(()=>{const p=e.group.position.clone();p.y=-.8;puff(p,0xff9d4c,2.5);e.alive=false;e.hp=0;e.group.rotation.x=-Math.PI/2;kills++},650+i*270));setTimeout(()=>{tank.g.position.z=23;tankReady=true},12000)}
+function hurt(amount){health=Math.max(0,health-amount);damageFlash=Math.min(1,damageFlash+.55);document.querySelector('#healthfill').style.width=health+'%';document.querySelector('#healthnum').textContent=Math.ceil(health);if(health<=0)finish(false)}
+function finish(win){if(gameOver)return;gameOver=true;document.exitPointerLock?.();document.querySelector('#endstats').textContent=win?`Forward trench secured. ${kills} hostiles neutralized. Your people can move up.`:'You were lost in the push. The line still needs you.';const h=document.querySelector('#endcard');h.style.display='flex';document.querySelector('#endcard h2').innerHTML=win?'THE LINE<br>IS OURS.':'MISSION<br>FAILED.';if(!win)document.querySelector('#endcard h2').style.color='var(--red)'}
+function update(dt,t){
+ if(!gameStarted||gameOver)return;const fast=keys.ShiftLeft||keys.ShiftRight;let forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+moveY;let side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+moveX;const mag=Math.hypot(forward,side);if(mag>1){forward/=mag;side/=mag}const speed=fast?9:5.8;
+ const dx=(Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed*dt,dz=(-Math.cos(yaw)*forward+Math.sin(yaw)*side)*speed*dt;
+ camera.position.x=THREE.MathUtils.clamp(camera.position.x+dx,-48,48);camera.position.z=THREE.MathUtils.clamp(camera.position.z+dz,-127,34);const moving=mag>.05;walkT+=dt*(fast?13:8);camera.position.y=1.72+(moving?Math.sin(walkT)*.045:0);weapon.position.y=-.42+(moving?Math.sin(walkT*2)*.016:0);if(keys.Space&&camera.position.y<1.8)camera.position.y+=.1;
+ if(shotHeld&&document.pointerLockElement===canvas)shoot();
+ let living=0;for(const e of enemies){if(!e.alive)continue;living++;const p=e.group.position;const px=camera.position.x-p.x,pz=camera.position.z-p.z,d=Math.hypot(px,pz);e.walk+=dt*4;
+   if(d>22){const targetZ=camera.position.z<-65?camera.position.z-4:-88;const tx=(camera.position.z<-65?camera.position.x:0)-p.x,tz=targetZ-p.z;const len=Math.hypot(tx,tz)||1;p.x+=tx/len*dt*.8;p.z+=tz/len*dt*.8;}else if(d>8){p.x+=px/d*dt*.48;p.z+=pz/d*dt*.48;}
+   e.group.rotation.y=Math.atan2(-px,-pz);e.legs[0].rotation.x=Math.sin(e.walk)*.25;e.legs[1].rotation.x=-Math.sin(e.walk)*.25;e.healthBar.quaternion.copy(camera.quaternion);
+   e.fire-=dt;if(d<30&&e.fire<=0){e.fire=1.3+Math.random()*1.3;const from=p.clone().add(new THREE.Vector3(0,1.4,0)),to=camera.position.clone();to.x+=(Math.random()-.5)*4;to.z+=(Math.random()-.5)*4;tracer(from,to,0xff7658,.16);if(d<25&&Math.random()<.42)hurt(d<10?7:4)}
+ }
+ document.querySelector('#enemycount').textContent=`HOSTILES: ${String(living).padStart(2,'0')}`;
+ for(const f of friends){if(!f.alive)continue;f.walk+=dt*3;f.legs[0].rotation.x=Math.sin(f.walk)*.12;f.legs[1].rotation.x=-Math.sin(f.walk)*.12;f.fire-=dt;if(f.fire<=0){const target=enemies.find(e=>e.alive&&Math.hypot(e.group.position.x-f.group.position.x,e.group.position.z-f.group.position.z)<38);if(target){f.fire=2.2;target.hp-=7;target.healthBar.visible=target.hp<100;const a=f.group.position.clone().add(new THREE.Vector3(0,1.2,0)),b=target.group.position.clone().add(new THREE.Vector3(0,1,0));tracer(a,b,0xffe7ad,.08);if(target.hp<=0){target.alive=false;target.group.rotation.x=-Math.PI/2;kills++}}}}
+ // Hold the capture zone after clearing nearby defenders.
+ const dist=Math.hypot(camera.position.x,camera.position.z+96),guards=enemies.some(e=>e.alive&&Math.hypot(e.group.position.x,e.group.position.z+96)<18);
+ if(dist<12&&!guards)objective=Math.min(100,objective+dt*5.3);else if(guards&&dist<15)objective=Math.max(0,objective-dt*2.5);
+ document.querySelector('#objfill').style.width=objective+'%';let state='ADVANCE TO THE MARKED POSITION';if(dist<12&&guards)state='SECTOR CONTESTED — ELIMINATE DEFENDERS';else if(dist<12)state='HOLD THE TRENCH — '+Math.ceil(100-objective)+'% REMAINING';else if(dist<35)state=`CLOSE IN — ${Math.round(dist)}M TO OBJECTIVE`;document.querySelector('#objstate').textContent=objective>=100?'OBJECTIVE SECURED':state;if(objective>=100)finish(true);
+ marker.position.y=4.4+Math.sin(t*2)*.22;ring.material.opacity=.55+Math.sin(t*3)*.2;
+ // Aircraft pass overhead on a slow looping route.
+ jets.forEach((j,i)=>{j.position.x+=(i===0?1:-1)*dt*14;if(j.position.x>125)j.position.x=-125;if(j.position.x<-125)j.position.x=125;j.position.z=-76+i*25+Math.sin(t*.18+i)*8});
+ for(const s of smokes){s.position.x+=Math.sin(t*.25+s.position.z)*dt*.18;s.children.forEach(p=>{p.position.y+=dt*(.18+p.userData.phase*.025);if(p.position.y>16)p.position.y=1})}
+ for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;if(e.particles)e.obj.children.forEach(p=>{p.position.addScaledVector(p.userData.v,dt);p.scale.multiplyScalar(Math.max(.9,1-dt*.45))});if(e.life<=0){scene.remove(e.obj);if(e.obj.geometry)e.obj.geometry.dispose();effects.splice(i,1)}}
+ damageFlash=Math.max(0,damageFlash-dt*1.7);if(damageFlash>.08){canvas.style.filter=`sepia(${damageFlash*.2}) saturate(${1+damageFlash})`;document.body.style.boxShadow=`inset 0 0 90px rgba(211,43,32,${damageFlash*.4})`}else{canvas.style.filter='';document.body.style.boxShadow=''}
+}
+function render(){requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);update(dt,clock.elapsedTime);renderer.render(scene,camera)}render();
+// Touch controls: left thumb moves; drag elsewhere on the scene to aim.
+const touchpad=document.querySelector('#touchpad'),stick=document.querySelector('#stick');let touchId=null;
+touchpad.addEventListener('pointerdown',e=>{e.preventDefault();touchId=e.pointerId;touchpad.setPointerCapture(e.pointerId);touchMove(e)});
+touchpad.addEventListener('pointermove',e=>{if(e.pointerId===touchId)touchMove(e)});touchpad.addEventListener('pointerup',e=>{if(e.pointerId===touchId){touchId=null;moveX=moveY=0;stick.style.transform='translate(-50%,-50%)'}});
+function touchMove(e){const r=touchpad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const d=Math.hypot(x,y),k=Math.min(1,45/(d||1));moveX=x*k/45;moveY=-y*k/45;stick.style.transform=`translate(calc(-50% + ${x*k}px),calc(-50% + ${y*k}px))`}
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&gameStarted){touchLook={id:e.pointerId,x:e.clientX,y:e.clientY};shotHeld=true;shoot()}});
+canvas.addEventListener('pointermove',e=>{if(touchLook&&e.pointerId===touchLook.id){const dx=e.clientX-touchLook.x,dy=e.clientY-touchLook.y;yaw-=dx*.004;pitch=Math.max(-1.15,Math.min(1.15,pitch-dy*.004));setAngles();touchLook.x=e.clientX;touchLook.y=e.clientY}});
+canvas.addEventListener('pointerup',e=>{if(touchLook&&e.pointerId===touchLook.id){touchLook=null;shotHeld=false}});
+document.querySelector('#firetouch').addEventListener('pointerdown',e=>{e.preventDefault();shotHeld=true;shoot()});document.querySelector('#firetouch').addEventListener('pointerup',()=>shotHeld=false);
+document.querySelector('#artyTouch').addEventListener('click',callArtillery);
+if('ontouchstart'in window){document.querySelector('#mobile').style.display='none'}
+</script>
+</body>
+</html>
