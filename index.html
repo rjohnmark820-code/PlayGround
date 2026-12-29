@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#050b12">
+  <meta name="description" content="BREACH POINT — a real-time tactical SWAT raid game. Stack up, breach, stun, and rescue.">
+  <title>BREACH POINT — Tactical SWAT Operations</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2307101a'/%3E%3Cpath d='M14 16h36v18c0 12-18 18-18 18S14 46 14 34z' fill='%234fd1ff'/%3E%3Cpath d='M22 24h20v10c0 7-10 11-10 11s-10-4-10-11z' fill='%2307101a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="game" aria-label="Tactical floor plan"></canvas>
+    <div class="screen-fx" aria-hidden="true"></div>
+    <div id="flash-layer" aria-hidden="true"></div>
+
+    <!-- ============================= IN-GAME HUD ============================= -->
+    <div id="hud" class="hidden">
+      <header id="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 36 40" fill="none"><path d="M18 2 33 7v12c0 10-15 17-15 19C18 36 3 29 3 19V7L18 2Z" fill="rgba(79,209,255,.13)" stroke="#4fd1ff" stroke-width="2"/><path d="M18 10 26 13v8c0 5.5-8 10-8 10s-8-4.5-8-10v-8l8-3Z" fill="#4fd1ff"/><path d="M13 19h10M18 14v10" stroke="#061019" stroke-width="2.4" stroke-linecap="round"/></svg>
+          </div>
+          <div class="brand-text">
+            <strong>BREACH POINT</strong>
+            <span id="hud-op">OP 01 / DOCKSIDE HAUL</span>
+          </div>
+        </div>
+        <div id="objectives" aria-label="Mission objectives"></div>
+        <div class="top-meta">
+          <div id="threat" class="threat stealth"><i></i><span>UNDETECTED</span></div>
+          <div id="timer"><span class="tm-label">T+</span><span id="timer-val">00:00</span></div>
+          <button id="btn-sound" class="icon-btn" aria-label="Toggle sound" title="Sound"></button>
+          <button id="btn-menu" class="icon-btn" aria-label="Open menu" title="Menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="radio-feed" aria-live="polite"></div>
+
+      <div id="minimap-wrap">
+        <div class="mini-head"><span>TACMAP</span><span id="mini-sector">GRID 28×18</span></div>
+        <canvas id="minimap" width="336" height="216"></canvas>
+      </div>
+
+      <div id="pause-banner" class="hidden">
+        <span class="pb-icon"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></span>
+        <div><strong>TACTICAL PAUSE</strong><span>Issue orders now — the team moves when you resume</span></div>
+        <kbd>SPACE</kbd>
+      </div>
+
+      <div id="aim-banner" class="hidden">
+        <span class="aim-dot"></span>
+        <span>SELECT FLASHBANG TARGET</span>
+        <em>Left click / tap to throw · ESC to cancel</em>
+      </div>
+
+      <div id="hint-bar">
+        <span class="hint-dot"></span>
+        <span id="hint-text">Click the floor to move · Your team fires automatically</span>
+      </div>
+
+      <div id="squad-dock" aria-label="Squad roster"></div>
+
+      <div id="actions">
+        <button id="btn-pause" class="act act-primary" title="Tactical Pause (Space)">
+          <span class="act-icon" id="pause-icon"></span>
+          <span class="act-text"><strong id="pause-label">PAUSE</strong><small>SPACE</small></span>
+        </button>
+        <button id="btn-flash" class="act" title="Throw Flashbang (G)">
+          <span class="act-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M13 2 5 13h6l-1 9 9-12h-6l0-8Z"/></svg></span>
+          <span class="act-text"><strong>FLASH</strong><small id="flash-count">x2 · G</small></span>
+        </button>
+        <button id="btn-reload" class="act" title="Reload (R)">
+          <span class="act-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg></span>
+          <span class="act-text"><strong>RELOAD</strong><small>R</small></span>
+        </button>
+        <button id="btn-all" class="act" title="Select all operators (Q)">
+          <span class="act-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 14.5c2 .8 3 2.8 3 5.5"/></svg></span>
+          <span class="act-text"><strong>ALL UNITS</strong><small>Q</small></span>
+        </button>
+        <button id="btn-center" class="act act-icon-only" title="Recenter view (C)" aria-label="Recenter view">
+          <span class="act-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ============================= MAIN MENU ============================= -->
+    <div id="menu" class="overlay">
+      <div class="menu-shade"></div>
+      <div class="menu-panel">
+        <div class="menu-topline">
+          <span class="unit-chip"><i></i> METFORD PD · TACTICAL RESPONSE UNIT</span>
+          <span class="clearance">CLEARANCE // EYES ONLY</span>
+        </div>
+
+        <div class="title-block">
+          <div class="title-kicker"><span></span> SWAT OPERATIONS SIMULATION</div>
+          <h1 aria-label="Breach Point">
+            <span class="t-breach">BREACH</span>
+            <span class="t-point">POINT<sup>®</sup></span>
+          </h1>
+          <p class="tagline">Every doorway is a decision. Stack up, breach,<br>and bring everyone home.</p>
+        </div>
+
+        <div class="ops-section">
+          <div class="sec-head"><span>SELECT OPERATION</span><span id="ops-count">03 ACTIVE</span></div>
+          <div id="mission-list" role="listbox" aria-label="Operations"></div>
+        </div>
+
+        <div class="deploy-row">
+          <button id="btn-deploy" class="btn-deploy">
+            <span class="deploy-label"><small id="deploy-code">OP 01 · DOCKSIDE HAUL</small><strong>DEPLOY TEAM</strong></span>
+            <span class="deploy-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 5l7 7-7 7"/></svg>
+            </span>
+          </button>
+          <div class="deploy-meta">
+            <span><i class="dot cyan"></i>4 OPERATORS</span>
+            <span><i class="dot amber"></i><span id="deploy-threat">THREAT LOW</span></span>
+            <span><i class="dot green"></i>LIVE COMMAND</span>
+          </div>
+        </div>
+
+        <div class="menu-controls" aria-label="Controls">
+          <div class="ctrl"><span class="keys"><kbd>1</kbd>–<kbd>4</kbd></span><span>SELECT UNIT</span></div>
+          <div class="ctrl"><span class="keys"><kbd>CLICK</kbd></span><span>MOVE / ENGAGE</span></div>
+          <div class="ctrl"><span class="keys"><kbd>SPACE</kbd></span><span>TACTICAL PAUSE</span></div>
+          <div class="ctrl"><span class="keys"><kbd>G</kbd></span><span>FLASHBANG</span></div>
+          <div class="ctrl"><span class="keys"><kbd>R</kbd></span><span>RELOAD</span></div>
+        </div>
+      </div>
+
+      <div class="menu-side">
+        <div class="feed-tag"><i></i><span>LIVE TACTICAL OVERVIEW</span><b id="menu-op-code">OP 01 // DOCKSIDE HAUL</b></div>
+        <div class="menu-stats">
+          <div><b id="stat-hostiles">06</b><span>HOSTILES</span></div>
+          <div><b id="stat-hostages">02</b><span>HOSTAGES</span></div>
+          <div><b id="stat-intel">02</b><span>INTEL</span></div>
+          <div><b id="stat-threat">LOW</b><span>THREAT</span></div>
+        </div>
+      </div>
+
+      <div class="menu-foot">
+        <span>METFORD POLICE DEPARTMENT · BUREAU OF SPECIAL OPERATIONS</span>
+        <span class="foot-right">BUILD 2.4.1 <i>·</i> TRAINING SIMULATION</span>
+      </div>
+    </div>
+
+    <!-- ============================= MODAL (pause / debrief) ============================= -->
+    <div id="modal" class="overlay hidden" role="dialog" aria-modal="true">
+      <div id="modal-card" class="modal-card"></div>
+    </div>
+  </div>
+
+  <script src="js/maps.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/scene-bg.js"></script>
+  <script src="js/scene.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
