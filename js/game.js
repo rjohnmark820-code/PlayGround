@@ -139,7 +139,10 @@ const PLAYER_BASE_YAW = 0;
    Renderer / scene / camera
    ========================================================================== */
 const touchMode = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0;
-if (touchMode) document.body.classList.add('touch-mode');
+if (touchMode) {
+  document.body.classList.add('touch-mode');
+  if (el.aimHint) el.aimHint.innerHTML = 'DRAG SCREEN TO <b>AIM</b> · TAP <b>RELOAD</b> WHEN EMPTY';
+}
 
 let renderer = null;
 try {
