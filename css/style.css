@@ -576,7 +576,7 @@ kbd { font-family: var(--mono); font-size: 9px; line-height: 1; color: #e5f3fa; 
   .hvt-head { font-size: 8px; margin-bottom: 4px; }
   .hvt-bar { height: 4px; }
   .pause-hud { top: calc(142px + var(--safe-top)); right: calc(8px + var(--safe-right)); width: 32px; height: 32px; }
-  .banner { top: calc(112px + var(--safe-top)); min-width: 0; width: 92vw; padding: 2px 10px; }
+  .banner { top: calc(252px + var(--safe-top)); min-width: 0; width: 88vw; padding: 2px 10px; }
   .banner::before, .banner::after { display: none; }
   .banner-title { font-size: 22px; letter-spacing: 0.05em; }
   .banner-sub { font-size: 11.5px; letter-spacing: 0.07em; }
@@ -692,6 +692,7 @@ kbd { font-family: var(--mono); font-size: 9px; line-height: 1; color: #e5f3fa; 
    TOUCH-MODE SPECIFIC (applies regardless of viewport width on touch devices)
    ========================================================================== */
 body.touch-mode .controls-grid { display: none; }
+body.touch-mode .aim-hint { display: none; }
 body.touch-mode .start-meta span:last-child::before { content: ''; }
 body.touch-mode .menu-right { margin-top: auto; }
 body.touch-mode .dossier-tip { display: none; }
@@ -724,6 +725,7 @@ body.touch-mode .dossier-tip { display: none; }
   body.touch-mode .banner { top: 112px; }
   body.touch-mode .joystick { width: 126px; height: 126px; left: 22px; bottom: 24px; }
   body.touch-mode .touch-look-hint { bottom: 300px; }
+  body.touch-mode .aim-hint { display: block; bottom: 78px; font-size: 9px; letter-spacing: 0.12em; }
 }
 
 /* landscape phones / short touch screens */
@@ -753,7 +755,7 @@ body.touch-mode .dossier-tip { display: none; }
   body.touch-mode .weapon-panel .wp-reserve { font-size: 11px; }
   body.touch-mode #toast-layer { top: 58px; right: 8px; }
   body.touch-mode .toast { font-size: 9.5px; padding: 3px 7px; }
-  body.touch-mode .banner { top: 58px; width: 60vw; }
+  body.touch-mode .banner { top: 78px; width: 56vw; }
   body.touch-mode .banner-title { font-size: 21px; }
   body.touch-mode .banner-sub { font-size: 11px; }
   body.touch-mode .joystick { width: 106px; height: 106px; left: 18px; bottom: 14px; }
@@ -780,6 +782,87 @@ body.touch-mode .dossier-tip { display: none; }
   .dossier-zone { padding: 8px 0; }
   .dossier-tip { display: none; }
   .modal-card { padding-top: 20px; padding-bottom: 22px; }
+}
+
+/* short viewports: small laptop windows, split screens, and landscape phones */
+@media (max-height: 560px) {
+  .menu-screen { overflow-y: auto; overflow-x: hidden; padding-top: 12px; padding-bottom: 8px; }
+  .menu-top { flex: none; }
+  .menu-content { flex: none; align-items: center; padding: 8px 0 4px; gap: 18px; }
+  .menu-left { width: min(560px, 64vw); }
+  .eyebrow { font-size: 8.5px; letter-spacing: 0.14em; }
+  .title { margin-top: 6px; }
+  .title-top { font-size: clamp(34px, 11vh, 48px); }
+  .title-bottom { font-size: clamp(40px, 14.5vh, 62px); gap: 8px; }
+  .title-outline { -webkit-text-stroke-width: 1.5px; }
+  .title-badge { font-size: clamp(14px, 4.6vh, 20px); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%); }
+  .op-line { margin-top: 8px; gap: 7px; }
+  .op-tag { font-size: 8px; padding: 3px 5px 2px; }
+  .op-name { font-size: 12px; letter-spacing: 0.2em; }
+  .brief { margin-top: 7px; font-size: 12.5px; line-height: 1.36; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .mission-chips { margin-top: 8px; gap: 5px; }
+  .chip { padding: 3px 7px 3px 6px; gap: 5px; }
+  .chip b { font-size: 12px; }
+  .chip span { font-size: 7.5px; }
+  .menu-actions { margin-top: 10px; gap: 12px; }
+  .menu-actions .btn-primary { min-width: 172px; padding: 12px 24px 11px 28px; font-size: 13px; }
+  .start-meta { font-size: 7px; gap: 2px; letter-spacing: 0.08em; }
+  .controls-grid { display: none; }
+  .menu-right { width: 222px; align-self: center; margin-bottom: 0; gap: 0; }
+  .menu-classified { display: none; }
+  .dossier { padding: 9px 10px 8px; }
+  .dossier-head { padding-bottom: 6px; font-size: 8px; }
+  .dossier-head .mono { font-size: 7.5px; }
+  .dossier-zone { padding: 5px 0; gap: 7px; }
+  .dz-tag { width: 24px; height: 24px; font-size: 10px; }
+  .dossier-zone b { font-size: 9.5px; }
+  .dossier-zone small { font-size: 11px; margin-top: 2px; }
+  .dz-state { font-size: 6.5px; padding: 2px 4px; }
+  .dossier-zone:nth-of-type(4) { border-bottom: 0; padding-bottom: 0; }
+  .dossier-tip, .side-coords { display: none; }
+  .menu-footer { flex: none; padding-top: 6px; font-size: 7px; }
+  .menu-footer span:nth-child(3) { display: none; }
+
+  .modal-screen { padding: 10px; place-items: center; }
+  .modal-card { padding: 16px 20px 16px; }
+  .modal-kicker { font-size: 8.5px; }
+  .modal-title { font-size: clamp(24px, 7vh, 34px); margin-top: 6px; }
+  .modal-sub { font-size: 13px; line-height: 1.35; margin-top: 6px; }
+  .result-rank-wrap { margin-top: 10px; padding: 8px 10px; gap: 10px; }
+  .rank-badge { width: 46px; height: 46px; font-size: 25px; }
+  .rank-copy b { font-size: 11px; }
+  .result-score b { font-size: 20px; }
+  .result-grid { margin-top: 8px; }
+  .result-grid > div { padding: 6px 9px; }
+  .result-grid span { font-size: 7.5px; }
+  .result-grid b { font-size: 13.5px; margin-top: 2px; }
+  .modal-actions { margin-top: 12px; gap: 8px; }
+  .modal-actions .btn-primary { min-width: 156px; padding: 11px 20px 10px 24px; font-size: 12px; }
+  .modal-actions .btn-ghost { min-width: 132px; padding: 10px 16px 9px; font-size: 10px; }
+  .modal-controls { display: none; }
+}
+
+/* narrow + short: drop the dossier column and let the briefing use full width */
+@media (max-height: 560px) and (max-width: 760px) {
+  .menu-left { width: 100%; }
+  .menu-right { display: none; }
+  .menu-content { align-items: flex-start; justify-content: flex-start; }
+}
+
+/* tiny short portrait phones: the touch buttons rise into the banner's band, so tuck the banner into the open left gutter */
+@media (max-width: 420px) and (max-height: 620px) and (orientation: portrait) {
+  .banner { top: calc(240px + var(--safe-top)); left: 27%; width: 52vw; padding: 0; }
+  .banner-kicker { font-size: 8px; letter-spacing: 0.16em; }
+  .banner-title { font-size: 17px; letter-spacing: 0.03em; margin-top: 3px; }
+  .banner-sub { font-size: 9.5px; letter-spacing: 0.05em; margin-top: 4px; line-height: 1.25; }
+  body.touch-mode .touch-look-hint { bottom: auto; top: calc(242px + var(--safe-top)); right: calc(10px + var(--safe-right)); font-size: 6.5px; }
+}
+/* small portrait phones: the dossier would be cut off below the fold, so omit it */
+@media (max-height: 640px) and (max-width: 760px) {
+  .menu-right { display: none; }
+  .menu-left { width: 100%; }
+  .menu-screen { overflow-y: auto; overflow-x: hidden; }
+  .menu-content { flex: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
