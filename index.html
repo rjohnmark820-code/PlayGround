@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1" />
+  <meta name="theme-color" content="#050b10" />
+  <meta name="description" content="Tactical Strike 3D — a browser-based tactical third-person shooter. Clear three sectors of Blacksite Echo and eliminate Warlord Viper." />
+  <title>Tactical Strike 3D — Operation Nightfall</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23070e14'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%23ff8a1f' stroke-width='4'/%3E%3Cpath d='M32 6v16M32 42v16M6 32h16M42 32h16' stroke='%23ff8a1f' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%2358e6ff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div id="game-root" aria-label="3D game viewport"></div>
+
+    <!-- ====================== IN-GAME FX LAYER ====================== -->
+    <div id="fx-layer" aria-hidden="true"></div>
+    <div id="damage-vignette" aria-hidden="true"></div>
+    <div id="damage-arc" aria-hidden="true"></div>
+    <div id="low-health" aria-hidden="true"></div>
+
+    <!-- ====================== HUD ====================== -->
+    <div id="hud" class="hidden" aria-hidden="true">
+      <div class="hud-top">
+        <section class="objective-panel glass cut-tr">
+          <div class="obj-head">
+            <span class="obj-index" id="obj-index">OBJECTIVE 01 / 03</span>
+            <span class="obj-status" id="obj-status">ACTIVE</span>
+          </div>
+          <div class="obj-title" id="obj-title">CLEAR THE CHECKPOINT</div>
+          <div class="obj-sub" id="obj-sub">Neutralize hostiles in Sector A</div>
+          <div class="obj-progress">
+            <div class="bar"><i id="obj-bar"></i></div>
+            <span class="obj-count" id="obj-count">0 / 4</span>
+          </div>
+          <div class="obj-meta">
+            <span><b>SCORE</b> <span id="hud-score">000000</span></span>
+            <span><b>T+</b> <span id="hud-time">00:00</span></span>
+          </div>
+        </section>
+
+        <div class="compass-wrap">
+          <canvas id="compass" width="560" height="54"></canvas>
+          <div class="compass-notch"></div>
+          <div class="hvt-panel hidden" id="hvt-panel">
+            <div class="hvt-head"><span>HVT // WARLORD VIPER</span><span id="hvt-pct">100%</span></div>
+            <div class="hvt-bar"><i id="hvt-bar"></i></div>
+          </div>
+        </div>
+
+        <section class="minimap-panel glass cut-bl">
+          <div class="minimap-head"><span>TACMAP</span><span class="live"><i></i>LIVE</span></div>
+          <div class="minimap-canvas-wrap"><canvas id="minimap" width="320" height="320"></canvas></div>
+          <div class="minimap-foot"><span id="minimap-zone">GRID 7G · A</span><span>N ↑</span></div>
+        </section>
+      </div>
+
+      <button id="btn-pause-hud" class="pause-hud" type="button" aria-label="Pause game" title="Pause (Esc)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
+      </button>
+
+      <div id="banner" class="banner" aria-live="polite">
+        <div class="banner-kicker" id="banner-kicker">SECTOR A</div>
+        <div class="banner-title" id="banner-title">CHECKPOINT</div>
+        <div class="banner-sub" id="banner-sub">Hostiles detected · Weapons free</div>
+      </div>
+
+      <!-- Crosshair -->
+      <div id="crosshair" aria-hidden="true">
+        <div class="ch-dot"></div>
+        <div class="ch-tick tick-top"></div>
+        <div class="ch-tick tick-bottom"></div>
+        <div class="ch-tick tick-left"></div>
+        <div class="ch-tick tick-right"></div>
+        <div class="ch-ring"></div>
+        <div class="hitmarker">
+          <i></i><i></i><i></i><i></i>
+        </div>
+      </div>
+      <div id="reload-indicator" class="reload-indicator hidden">
+        <div class="reload-text">RELOADING <span id="reload-time">1.5</span>s</div>
+        <div class="reload-track"><i id="reload-fill"></i></div>
+      </div>
+      <div id="aim-hint" class="aim-hint">HOLD <b>RMB</b> TO AIM · <b>R</b> TO RELOAD</div>
+
+      <div class="hud-bottom">
+        <section class="status-panel glass cut-tr">
+          <div class="status-top">
+            <span class="callsign"><i></i>WRAITH-01</span>
+            <span class="cover-badge hidden" id="cover-badge">IN COVER</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">HEALTH</span>
+            <div class="bar hp"><i id="hp-bar"></i></div>
+            <span class="stat-num" id="hp-num">100</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">ARMOR</span>
+            <div class="bar armor"><i id="armor-bar"></i></div>
+            <span class="stat-num armor-num" id="armor-num">60</span>
+          </div>
+        </section>
+
+        <div class="ability-bar">
+          <div class="ability" id="ab-frag">
+            <div class="ab-ring"><i class="ab-cool" id="ab-frag-cool"></i><span class="ab-key">G</span></div>
+            <div class="ab-copy"><b>FRAG</b><span id="ab-frag-state">READY</span></div>
+          </div>
+          <div class="ability" id="ab-dash">
+            <div class="ab-ring"><i class="ab-cool" id="ab-dash-cool"></i><span class="ab-key">SPACE</span></div>
+            <div class="ab-copy"><b>DASH</b><span id="ab-dash-state">READY</span></div>
+          </div>
+          <div class="ability static" id="ab-stance">
+            <div class="ab-ring"><span class="ab-key">C</span></div>
+            <div class="ab-copy"><b id="ab-stance-label">STAND</b><span>SHIFT SPRINT</span></div>
+          </div>
+        </div>
+
+        <section class="weapon-panel glass cut-tl">
+          <div class="wp-top">
+            <span class="wp-name" id="weapon-name">VK-7 CARBINE</span>
+            <span class="wp-mode" id="weapon-mode">AUTO</span>
+          </div>
+          <div class="wp-main">
+            <svg class="wp-silhouette" id="weapon-silhouette" viewBox="0 0 150 44" aria-hidden="true">
+              <path d="M3 21h16l5-5h24l3 4h44l2-3h13v6h30v4h-30v3h-13l-2-3h-12l-4 12h-8l2-12h-8l-3 6h-9l1-6H30l-4 5H12l-2-5H3z" fill="currentColor"/>
+              <rect x="88" y="17" width="34" height="3" fill="#0a1117" opacity=".55"/>
+            </svg>
+            <div class="wp-ammo">
+              <span id="ammo-mag">30</span><span class="wp-reserve">/ <span id="ammo-reserve">180</span></span>
+            </div>
+          </div>
+          <div class="wp-bottom">
+            <div class="wp-slots">
+              <span class="wp-slot active" id="slot-1"><b>1</b> VK-7</span>
+              <span class="wp-slot" id="slot-2"><b>2</b> P-9</span>
+            </div>
+            <span class="wp-caliber" id="weapon-caliber">5.56 AP</span>
+          </div>
+        </section>
+      </div>
+
+      <div id="toast-layer" aria-live="polite"></div>
+
+      <!-- Mobile / touch controls -->
+      <div id="touch-controls" class="touch-controls" aria-hidden="true">
+        <div class="joystick" id="joystick">
+          <div class="joystick-arrows"><i></i><i></i><i></i><i></i></div>
+          <div class="joystick-knob" id="joystick-knob"></div>
+        </div>
+        <button class="tbtn fire" id="tbtn-fire" type="button" aria-label="Fire">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 5v11M24 32v11M5 24h11M32 24h11" stroke="currentColor" stroke-width="3"/><circle cx="24" cy="24" r="3" fill="currentColor"/></svg>
+        </button>
+        <button class="tbtn aim" id="tbtn-aim" type="button" aria-label="Aim down sights">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="24" cy="24" r="6" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M24 3v9M24 36v9M3 24h9M36 24h9" stroke="currentColor" stroke-width="2.5"/></svg>
+        </button>
+        <button class="tbtn small" id="tbtn-reload" type="button" aria-label="Reload">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38 24a14 14 0 1 1-4.2-10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M35 6v10H25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="tbtn small" id="tbtn-frag" type="button" aria-label="Throw frag grenade">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="22" cy="29" r="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M26 18l3-6 7 1M31 10l5-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M14 29h16M22 21v16" stroke="currentColor" stroke-width="2" opacity=".55"/></svg>
+          <i class="tbtn-cool" id="tbtn-frag-cool"></i>
+        </button>
+        <button class="tbtn small" id="tbtn-dash" type="button" aria-label="Tactical dash">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 12l12 12-12 12M22 12l12 12-12 12M36 12l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <i class="tbtn-cool" id="tbtn-dash-cool"></i>
+        </button>
+        <button class="tbtn tiny" id="tbtn-swap" type="button" aria-label="Swap weapon">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 16h26l-6-6M38 32H12l6 6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <span class="touch-look-hint" id="touch-look-hint">DRAG RIGHT SIDE TO AIM</span>
+      </div>
+    </div>
+
+    <!-- ====================== MAIN MENU ====================== -->
+    <div id="screen-menu" class="screen menu-screen">
+      <div class="menu-shade"></div>
+      <div class="menu-top">
+        <div class="menu-brand">
+          <span class="brand-mark">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="2.4" fill="currentColor"/></svg>
+          </span>
+          <span class="brand-copy"><b>OMNITECH</b><span>TACTICAL DIVISION</span></span>
+        </div>
+        <div class="menu-classified"><i></i> CLASSIFIED // EYES ONLY <span>FILE 7G-0412</span></div>
+      </div>
+
+      <div class="menu-content">
+        <div class="menu-left">
+          <div class="eyebrow"><span class="eyebrow-line"></span> NIGHT OPS <span class="sep">/</span> 02:40 LOCAL <span class="sep">/</span> BLACKSITE ECHO</div>
+          <h1 class="title" aria-label="Tactical Strike 3D">
+            <span class="title-top">TACTICAL</span>
+            <span class="title-bottom"><span class="title-outline">STRIKE</span><span class="title-badge">3D</span></span>
+          </h1>
+          <div class="op-line"><span class="op-tag">OPERATION</span><span class="op-name">NIGHTFALL</span></div>
+          <p class="brief">A rogue warlord has locked down Blacksite Echo. Infiltrate the compound, punch through three fortified sectors, and neutralize the target before dawn.</p>
+
+          <div class="mission-chips">
+            <div class="chip"><b>03</b><span>SECTORS</span></div>
+            <div class="chip"><b>15</b><span>HOSTILES</span></div>
+            <div class="chip"><b>01</b><span>HVT</span></div>
+            <div class="chip accent"><b>3D</b><span>TACTICAL OPS</span></div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="btn-start" class="btn-primary" type="button">Start</button>
+            <div class="start-meta">
+              <span><i></i> LIVE-FIRE SIMULATION</span>
+              <span>KEYBOARD + MOUSE / TOUCH</span>
+            </div>
+          </div>
+
+          <div class="controls-grid" aria-label="Controls">
+            <div class="ctrl"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Move</span></div>
+            <div class="ctrl"><span class="keys"><kbd>MOUSE</kbd></span><span>Aim</span></div>
+            <div class="ctrl"><span class="keys"><kbd>LMB</kbd></span><span>Fire</span></div>
+            <div class="ctrl"><span class="keys"><kbd>RMB</kbd></span><span>Aim down sights</span></div>
+            <div class="ctrl"><span class="keys"><kbd>R</kbd></span><span>Reload</span></div>
+            <div class="ctrl"><span class="keys"><kbd>G</kbd></span><span>Frag grenade</span></div>
+            <div class="ctrl"><span class="keys"><kbd>SPACE</kbd></span><span>Tactical dash</span></div>
+            <div class="ctrl"><span class="keys"><kbd>C</kbd></span><span>Crouch / cover</span></div>
+          </div>
+        </div>
+
+        <aside class="menu-right">
+          <div class="dossier glass cut-tr">
+            <div class="dossier-head"><span>FIELD BRIEF</span><span class="mono">TF-141 // 7G</span></div>
+            <div class="dossier-zone">
+              <span class="dz-tag">A</span>
+              <div><b>CHECKPOINT</b><small>4 hostiles · Light cover</small></div>
+              <span class="dz-state">ENTRY</span>
+            </div>
+            <div class="dossier-zone">
+              <span class="dz-tag">B</span>
+              <div><b>RELAY DEPOT</b><small>6 hostiles · Shipping lanes</small></div>
+              <span class="dz-state">CONTESTED</span>
+            </div>
+            <div class="dossier-zone danger">
+              <span class="dz-tag">C</span>
+              <div><b>COMMAND</b><small>HVT "VIPER" + 4 guards</small></div>
+              <span class="dz-state">HIGH RISK</span>
+            </div>
+            <div class="dossier-tip">
+              <span class="tip-mark">!</span>
+              <p><b>FIELD NOTE</b> Crouch behind low cover to break enemy line of sight. Armor recharges after a few seconds out of fire.</p>
+            </div>
+          </div>
+          <div class="side-coords mono">32°08'12"N &nbsp; 34°46'41"E<br/>ALT 412M &nbsp; VIS 1.2KM &nbsp; WIND 06KT</div>
+        </aside>
+      </div>
+
+      <div class="menu-footer">
+        <span>OMNITECH INTERACTIVE © 2026</span>
+        <span class="mono">BUILD 1.0.7 // WEBGL2</span>
+        <span>STAY LOW. MOVE FAST. SHOOT STRAIGHT.</span>
+      </div>
+    </div>
+
+    <!-- ====================== PAUSE ====================== -->
+    <div id="screen-pause" class="screen modal-screen hidden">
+      <div class="modal-card glass cut-tr">
+        <div class="modal-kicker">SIMULATION SUSPENDED</div>
+        <h2 class="modal-title">PAUSED</h2>
+        <p class="modal-sub">Operation Nightfall is on hold. Your sector progress is saved in this session.</p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn-primary" type="button">Resume</button>
+          <button id="btn-restart-pause" class="btn-ghost" type="button">Restart Mission</button>
+          <button id="btn-abort" class="btn-ghost" type="button">Abort to Menu</button>
+        </div>
+        <div class="modal-controls mono">WASD MOVE · MOUSE AIM · LMB FIRE · RMB ADS · R RELOAD · G FRAG · SPACE DASH · C CROUCH · ESC RESUME</div>
+      </div>
+    </div>
+
+    <!-- ====================== RESULT ====================== -->
+    <div id="screen-result" class="screen modal-screen hidden">
+      <div class="modal-card result-card glass cut-tr">
+        <div class="modal-kicker" id="result-kicker">AFTER-ACTION REPORT // 7G</div>
+        <h2 class="modal-title" id="result-title">MISSION ACCOMPLISHED</h2>
+        <p class="modal-sub" id="result-sub">Warlord Viper is down. Blacksite Echo is silent.</p>
+        <div class="result-rank-wrap">
+          <div class="rank-badge" id="result-rank">A</div>
+          <div class="rank-copy"><span>COMBAT RATING</span><b id="result-rating-text">EXEMPLARY</b></div>
+          <div class="result-score"><span>FINAL SCORE</span><b id="result-score">000000</b></div>
+        </div>
+        <div class="result-grid">
+          <div><span>TIME</span><b id="stat-time">00:00</b></div>
+          <div><span>HOSTILES DOWN</span><b id="stat-kills">0 / 15</b></div>
+          <div><span>ACCURACY</span><b id="stat-accuracy">0%</b></div>
+          <div><span>HEADSHOTS</span><b id="stat-headshots">0</b></div>
+          <div><span>SHOTS FIRED</span><b id="stat-shots">0</b></div>
+          <div><span>DAMAGE TAKEN</span><b id="stat-damage">0</b></div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-redeploy" class="btn-primary" type="button">Redeploy</button>
+          <button id="btn-menu-result" class="btn-ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================== LOADING / FADE ====================== -->
+    <div id="loading">
+      <div class="loading-box">
+        <div class="loading-mark">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="26 10"/><path d="M32 4v14M32 46v14M4 32h14M46 32h14" stroke="currentColor" stroke-width="2.5"/><circle cx="32" cy="32" r="4" fill="currentColor"/></svg>
+        </div>
+        <div class="loading-title">TACTICAL STRIKE <b>3D</b></div>
+        <div class="loading-sub">INITIALIZING TACTICAL UPLINK</div>
+        <div class="loading-track"><i></i></div>
+      </div>
+    </div>
+    <div id="fade" aria-hidden="true"></div>
+  </div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
